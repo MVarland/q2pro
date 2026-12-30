@@ -219,7 +219,13 @@ void ReadMOTDFile(void)
 
 void _PrintGameMsgToClient(char* msg, edict_t* ent)
 {
-	if (!auto_menu->value || ent->client->pers.menu_shown) {
+	// Center-print the message when a join menu is NOT about to render it:
+	// auto_menu 2 (menu opens after the MOTD), auto_menu 0, the menu has already
+	// been shown, or there is no menu at all (plain DM / jump -- the menu only
+	// auto-opens under teamplay or dm_choose). Only divert to console when a menu
+	// will actually carry the text; otherwise it would be stranded off-screen.
+	if (auto_menu->value == 2 || !auto_menu->value || ent->client->pers.menu_shown ||
+	    !(teamplay->value || dm_choose->value)) {
 		gi.centerprintf(ent, "%s", msg);
 	} else {
 		gi.cprintf(ent, PRINT_LOW, "%s", msg);
@@ -704,16 +710,9 @@ void PrintMOTD(edict_t * ent)
 		}
 	}
 
-	// Print the MOTD
-	if (auto_menu->value == 2) {
-		gi.centerprintf(ent, "%s", msg_buf);
-	} else {
-       if (!auto_menu->value || ent->client->pers.menu_shown) {
-               gi.centerprintf(ent, "%s", msg_buf);
-       } else {
-               gi.cprintf(ent, PRINT_LOW, "%s", msg_buf);
-       }
-	}
+	// Print the MOTD (routed through the shared helper so the auto_menu
+	// display logic lives in exactly one place)
+	_PrintGameMsgToClient(msg_buf, ent);
 }
 
 // stuffcmd: forces a player to execute a command.
